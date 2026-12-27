@@ -4,6 +4,10 @@ neGAT is an experimental population simulation in which agents use graph-attenti
 
 The project explores a different approach to neuroevolution: instead of evolving every neural-network weight independently, it keeps the message-processing machinery shared and evolves how each agent selects and interprets information.
 
+![Two animated maps: agents scattered at random after 400 steps, and a tight flock following the habitable zone after 300,000 steps](assets/migration.gif)
+
+*One season (200 steps) in the same population, before and after evolution. The brightest teal marks where energy is gained, and dot color is each agent's energy. No agent is told where to go; migration emerges from selection alone.*
+
 ## Core Idea
 
 The model separates **message transformation** from **information routing**:
@@ -13,6 +17,8 @@ The model separates **message transformation** from **information routing**:
 * **Graph-based state:** Environment inputs, agent inputs, and agent outputs are represented as nodes. Edges connect these nodes so that information can flow from the environment into agents, through each agent's controller, and back through recurrent output nodes.
 
 Since the message network is shared, evolution primarily changes **where information flows and how it is weighted**, rather than producing an entirely unrelated neural network for every individual. This can allow agents to form selective communication patterns, feedback loops, and simple memory-like behaviors.
+
+![One agent's control loop: environment and input nodes pass through evolved queries and a shared message network to an output node, then physics; dead agents get mutated queries from a survivor](assets/architecture.png)
 
 ## Simulation Loop
 
@@ -26,6 +32,22 @@ At each simulation step:
 6. Agents whose energy reaches zero are removed. Their input and output state is reset, and their query parameters are initialized from surviving agents with variation.
 
 The resulting population is therefore shaped by both the controller's behavior and the environment's ecological pressures.
+
+### The moving habitat
+
+Agents gain energy only where the ring meets a band that rises and falls with the environmental signal (outlined in white). Everywhere else they starve, so surviving means migrating.
+
+![Energy gained or lost per step across the map at four points in a season](assets/world.png)
+
+## Results
+
+The same population at the same point in the season, as evolution proceeds:
+
+![Agent positions after 400, 10,000, 100,000 and 300,000 steps, condensing from random scatter into one flock](assets/evolution.png)
+
+Over 300,000 steps with 512 agents, average deaths fell from about 86 to 25 per step across four seeds. Outcomes vary: two runs ended near 5 deaths per step, one near 22, and one stalled near 67. The maps above show the best run (seed 3).
+
+![Deaths per step falling and median energy rising over 300,000 steps, for four runs and their mean](assets/learning.png)
 
 ## Graph Structure
 
@@ -58,6 +80,14 @@ The default device uses CUDA when it is available and otherwise falls back to th
 * `gat.py` — Multi-head graph-attention and shared message-processing layers.
 * `negat.py` — Population management, graph construction, physics, energy, death, and repopulation logic.
 * `example.ipynb` — Interactive training and visualization example.
+* `assets/` — README figures and the scripts that make them.
+
+To regenerate the figures (needs `torch`, `numpy`, `matplotlib`, `tqdm` and `pillow`):
+
+```bash
+for seed in 0 1 2 3; do python assets/simulate.py run$seed.npz --seed $seed; done
+python assets/render.py run3.npz run0.npz run1.npz run2.npz
+```
 
 ## Planned: Self-Evolving Topology
 
